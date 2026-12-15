@@ -28,6 +28,8 @@ function initializeGuestGreeting() {
     if (!section) return;
     document.addEventListener('invitavale:listo', (e) => {
         if (!e.detail) return;
+        const para = document.getElementById('guestPara');
+        if (para && e.detail.pases > 1) para.textContent = 'para ustedes';
         section.style.display = 'block';
         initializeLayers();
     });

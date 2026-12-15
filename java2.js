@@ -30,6 +30,8 @@ function initializeGuestGreeting() {
         if (!e.detail) return;
         const para = document.getElementById('guestPara');
         if (para && e.detail.pases > 1) para.textContent = 'para ustedes';
+        const nom = section.querySelector('[data-iv="nombre"]');
+        if (nom) nom.textContent = nombreSaludo(e.detail);
         section.style.display = 'block';
         initializeLayers();
     });
@@ -451,8 +453,8 @@ function showAdults() {
 // se avisa en vez de dejar el espacio en blanco.
 window.addEventListener('load', () => {
     setTimeout(() => {
-        const box = document.getElementById('iv-rsvp');
-        if (box && !box.children.length) {
+        const box = document.getElementById('fsRsvp');
+        if (box && box.querySelector('.fs-cargando')) {
             box.innerHTML = '<p class="iv-aviso">No pudimos cargar el formulario de confirmación. Revisa tu conexión y vuelve a abrir la invitación.</p>';
         }
     }, 6000);
@@ -525,3 +527,133 @@ function showToast(title, message) {
         toast.classList.remove('show');
     }, 4000);
 }
+
+
+// =========================================================
+// Confirmación de asistencia (formulario "lista", solo esta invitación)
+// Reglas:
+//  · El nombre principal cuenta como persona, salvo que empiece con "Familia".
+//  · Cada persona con nombre sale con su casilla.
+//  · Los lugares sin nombre salen como campos para escribir acompañantes.
+//  · Nunca más personas que los lugares que puso el novio.
+//  · Al volver a entrar sale el mismo formulario con lo guardado.
+// Datos: Supabase de Invitavale, a través de window.InvitavaleRSVP.rpc
+// =========================================================
+const FS_GRACIAS = '¡Gracias! Nos vemos el 19 de marzo';
+const titularCuenta = (n) => !/^familia(\s|$)/i.test((n || '').trim());
+const yLista = (a) => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
+const escHTML = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lugares = (n) => n + ' ' + (n === 1 ? 'lugar' : 'lugares');
+
+function nombreSaludo(g) {
+    const miembros = (g.miembros || []).map(m => m.nombre);
+    if (!titularCuenta(g.nombre)) return g.nombre;            // "Familia Pérez"
+    return yLista([g.nombre].concat(miembros));                 // "Juan y Luis"
+}
+
+const fs = { g: null, aviso: '' };
+
+document.addEventListener('invitavale:listo', (e) => {
+    fs.g = e.detail || null;
+    fs.g ? pintarLista() : pintarGeneral();
+});
+
+function caja() { return document.getElementById('fsRsvp'); }
+function rpcIV(fn, args) {
+    if (!window.InvitavaleRSVP || !window.InvitavaleRSVP.rpc) return Promise.reject(new Error('No se pudo conectar. Revisa tu internet e intenta de nuevo.'));
+    return window.InvitavaleRSVP.rpc(fn, args);
+}
+function fsError(msg) { const el = caja().querySelector('.fs-err'); if (el) el.textContent = msg || ''; }
+
+function pintarLista() {
+    const g = fs.g, box = caja(); if (!box) return;
+    const r = g.respuesta;
+    const tc = titularCuenta(g.nombre);
+    const miembros = g.miembros || [];
+    const libres = Math.max(0, g.pases - miembros.length - (tc ? 1 : 0));
+    const acomp = (r && r.acompanantes) || [];
+    const cerrado = g.fecha_limite ? Date.now() > new Date(g.fecha_limite + 'T23:59:59-04:00').getTime() : false;
+    const una = g.pases === 1;
+
+    // Quiénes van según lo guardado
+    let estadoHTML = '';
+    if (r) {
+        const van = (r.titular_asiste ? [g.nombre] : []).concat(miembros.filter(m => m.asiste).map(m => m.nombre), acomp);
+        estadoHTML = r.asiste && van.length
+            ? `<div class="fs-estado fs-si"><strong>Ya confirmaste:</strong> ${escHTML(yLista(van))}</div>`
+            : `<div class="fs-estado fs-no">Respondiste que ${una ? 'no podrás' : 'no podrán'} asistir.</div>`;
+    }
+
+    const marcado = (valor) => (r ? valor === true : true) ? ' checked' : '';
+    let filas = '';
+    if (tc) filas += `<label class="fs-persona"><input type="checkbox" data-t="titular"${marcado(r ? r.titular_asiste : true)}${cerrado ? ' disabled' : ''}><span>${escHTML(g.nombre)}</span></label>`;
+    miembros.forEach(m => {
+        filas += `<label class="fs-persona"><input type="checkbox" data-m="${escHTML(m.id)}"${marcado(r ? m.asiste : true)}${cerrado ? ' disabled' : ''}><span>${escHTML(m.nombre)}</span></label>`;
+    });
+    for (let i = 0; i < libres; i++) {
+        filas += `<input type="text" class="fs-acomp" data-a maxlength="120" autocomplete="off" placeholder="Nombre del acompañante${libres > 1 ? ' ' + (i + 1) : ''}" value="${escHTML(acomp[i] || '')}"${cerrado ? ' disabled' : ''}>`;
+    }
+
+    box.innerHTML =
+        (fs.aviso ? `<div class="fs-ok" aria-hidden="true">✓</div><p class="fs-gracias">${escHTML(fs.aviso)}</p>` : '') +
+        estadoHTML +
+        `<p class="fs-sub">Hemos reservado ${lugares(g.pases)} ${una ? 'para ti' : 'para ustedes'}.${g.fecha_limite && !cerrado ? ' Confirma antes del ' + new Date(g.fecha_limite + 'T12:00:00').toLocaleDateString('es-DO', { day: 'numeric', month: 'long' }) + '.' : ''}</p>` +
+        `<p class="fs-h">${una ? 'Confirma tu asistencia' : '¿Quiénes asistirán?'}</p>` +
+        `<div class="fs-lista">${filas}</div>` +
+        (libres ? `<p class="fs-nota">Escribe el nombre de cada acompañante que asistirá. Máximo ${lugares(g.pases)} en total.</p>` : '') +
+        (cerrado
+            ? `<p class="fs-nota">La fecha para confirmar ya pasó. Si necesitas cambiar algo, escríbeles a los novios.</p>`
+            : `<textarea class="fs-msg" maxlength="500" placeholder="Déjale un mensaje a Félix y Scarlett (opcional)">${escHTML((r && r.mensaje) || '')}</textarea>` +
+              `<button type="button" class="btn-wedding fs-btn" data-x="si">${r ? 'Guardar cambios' : 'Confirmar asistencia'}</button>` +
+              `<button type="button" class="fs-btn-alt" data-x="no">${una ? 'No podré asistir' : 'Ninguno podrá asistir'}</button>`) +
+        `<p class="fs-err" role="alert"></p>`;
+    fs.aviso = '';
+}
+
+function pintarGeneral() {
+    const box = caja(); if (!box) return;
+    box.innerHTML =
+        `<p class="fs-h">Escribe tu nombre para confirmar</p>` +
+        `<input type="text" class="fs-acomp" data-f="nombre" maxlength="120" autocomplete="name" placeholder="Tu nombre y apellido">` +
+        `<div class="fs-radios"><label><input type="radio" name="fsAsiste" value="si" checked> Asistiré</label><label><input type="radio" name="fsAsiste" value="no"> No podré asistir</label></div>` +
+        `<textarea class="fs-msg" maxlength="500" placeholder="Déjale un mensaje a Félix y Scarlett (opcional)"></textarea>` +
+        `<button type="button" class="btn-wedding fs-btn" data-x="general">Enviar</button>` +
+        `<p class="fs-err" role="alert"></p>`;
+}
+
+document.addEventListener('click', (e) => {
+    const b = e.target.closest('#fsRsvp button[data-x]'); if (!b) return;
+    const box = caja(), x = b.dataset.x;
+    const msgEl = box.querySelector('.fs-msg'), msg = msgEl ? (msgEl.value.trim() || null) : null;
+    const ev = document.body.dataset.ivEvento;
+    fsError('');
+
+    if (x === 'general') {
+        const nom = box.querySelector('[data-f="nombre"]').value.trim();
+        if (nom.length < 2) { fsError('Escribe tu nombre.'); return; }
+        const si = box.querySelector('input[name="fsAsiste"]:checked').value === 'si';
+        b.disabled = true;
+        rpcIV('rsvp_responder', { p_event: ev, p_codigo: null, p_nombre: nom, p_asiste: si, p_cantidad: si ? 1 : 0, p_telefono: null, p_mensaje: msg })
+            .then(() => { box.innerHTML = `<div class="fs-ok" aria-hidden="true">✓</div><p class="fs-gracias">${si ? FS_GRACIAS : 'Gracias por avisarnos'}</p>`; })
+            .catch(err => { fsError(err.message); b.disabled = false; });
+        return;
+    }
+
+    const g = fs.g; if (!g) return;
+    let titular = false, ids = [], acomp = [];
+    if (x === 'si') {
+        const t = box.querySelector('[data-t="titular"]');
+        titular = !!(t && t.checked);
+        ids = Array.from(box.querySelectorAll('[data-m]')).filter(i => i.checked).map(i => i.dataset.m);
+        acomp = Array.from(box.querySelectorAll('[data-a]')).map(i => i.value.trim()).filter(Boolean);
+        const total = (titular ? 1 : 0) + ids.length + acomp.length;
+        if (!total) { fsError('Marca o escribe al menos una persona, o pulsa “' + (g.pases === 1 ? 'No podré asistir' : 'Ninguno podrá asistir') + '”.'); return; }
+        if (total > g.pases) { fsError('Esta invitación es para ' + lugares(g.pases) + '.'); return; }
+    }
+    b.disabled = true;
+    const cod = window.InvitavaleRSVP.codigo;
+    rpcIV('rsvp_responder_lista', { p_event: ev, p_codigo: cod, p_titular: titular, p_asisten: ids, p_acompanantes: acomp, p_mensaje: msg })
+        .then(() => rpcIV('rsvp_get_invitado', { p_event: ev, p_codigo: cod }))
+        .then(g2 => { fs.g = g2; fs.aviso = x === 'si' ? FS_GRACIAS : 'Gracias por avisarnos'; pintarLista(); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); })
+        .catch(err => { fsError(err.message); b.disabled = false; });
+});

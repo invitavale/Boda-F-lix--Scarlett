@@ -951,19 +951,6 @@ a.btn-wedding { text-decoration: none; display: inline-block; }
 .guest-passes { color: hsl(var(--ink) / 0.75); margin-bottom: 0.75rem; }
 .guest-passes strong { color: hsl(var(--accent-dark)); font-weight: 600; }
 
-/* Confirmación conectada al panel de Invitavale */
-#iv-rsvp {
-    --iv-acento: #a8842f;
-    --iv-texto: inherit;
-    --iv-suave: hsl(30 13% 17% / 0.6);
-    --iv-borde: hsl(42 48% 50% / 0.35);
-    --iv-fondo: #fff;
-    --iv-radio: 14px;
-    max-width: 30rem;
-    margin: 0 auto;
-    text-align: left;
-}
-
 .iv-aviso {
     text-align: center;
     font-size: 0.9rem;
@@ -972,6 +959,31 @@ a.btn-wedding { text-decoration: none; display: inline-block; }
     border: 1px dashed hsl(var(--accent) / 0.5);
     border-radius: 12px;
 }
+
+/* Formulario de confirmación (lista) */
+.fs-rsvp { max-width: 30rem; margin: 0 auto; text-align: center; }
+.fs-rsvp * { box-sizing: border-box; }
+.fs-cargando { color: hsl(var(--ink) / 0.55); }
+.fs-sub { color: hsl(var(--ink) / 0.7); margin: 0 0 0.5rem; }
+.fs-h { font-family: var(--font-display); font-size: 1.45rem; color: hsl(var(--ink)); margin: 1rem 0 0.75rem; }
+.fs-lista { display: grid; gap: 0.6rem; text-align: left; }
+.fs-persona { display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 1rem; border-radius: 14px; background: #fff; border: 1px solid hsl(var(--accent) / 0.35); cursor: pointer; font-weight: 500; }
+.fs-persona input { width: 1.25rem; height: 1.25rem; accent-color: #a8842f; margin: 0; flex: none; }
+.fs-acomp, .fs-msg { display: block; width: 100%; padding: 0.8rem 1rem; border-radius: 14px; border: 1px solid hsl(var(--accent) / 0.35); background: #fff; color: inherit; font: inherit; font-size: 16px; }
+.fs-msg { min-height: 5rem; resize: vertical; margin-top: 1rem; }
+.fs-nota { color: hsl(var(--ink) / 0.6); font-size: 0.85rem; margin-top: 0.6rem; }
+.fs-btn { display: block; width: 100%; margin-top: 1rem; }
+.fs-btn-alt { display: block; width: 100%; margin-top: 0.6rem; min-height: 46px; border-radius: 999px; border: 1px solid hsl(var(--accent) / 0.45); background: transparent; color: hsl(var(--accent-dark)); font: inherit; font-weight: 500; cursor: pointer; }
+.fs-btn:disabled, .fs-btn-alt:disabled { opacity: 0.6; cursor: default; }
+.fs-err { color: #b3261e; font-size: 0.9rem; min-height: 1.2em; margin-top: 0.6rem; }
+.fs-estado { padding: 0.75rem 1rem; border-radius: 12px; margin-bottom: 0.9rem; font-size: 0.95rem; }
+.fs-estado.fs-si { background: hsl(var(--accent-soft)); color: hsl(var(--ink) / 0.85); }
+.fs-estado.fs-no { background: hsl(0 0% 95%); color: hsl(var(--ink) / 0.75); }
+.fs-ok { width: 3.5rem; height: 3.5rem; border-radius: 50%; margin: 0 auto 0.5rem; display: grid; place-items: center; background: #a8842f; color: #fff; font-size: 1.6rem; }
+.fs-gracias { font-family: var(--font-display); font-size: 1.5rem; color: hsl(var(--ink)); margin-bottom: 0.9rem; }
+.fs-radios { display: flex; gap: 1.25rem; justify-content: center; margin: 0.9rem 0 0; }
+.fs-radios label { display: flex; gap: 0.4rem; align-items: center; cursor: pointer; }
+.fs-radios input { accent-color: #a8842f; }
 
 /* ---------------------------------------------------------
    Ventanas (vestimenta / cuentas)

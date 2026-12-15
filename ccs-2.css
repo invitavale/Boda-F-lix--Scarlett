@@ -1086,6 +1086,24 @@ body.modal-open { overflow: hidden; }
     background: hsl(140 25% 94%);
 }
 
+.modal-note--white {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: hsl(0 0% 100%);
+    border: 1px solid hsl(var(--accent) / 0.3);
+}
+
+.white-dot {
+    flex: none;
+    width: 0.9rem;
+    height: 0.9rem;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 1px hsl(var(--ink) / 0.25), 0 0 0 3px #fff, 0 0 0 4px hsl(0 60% 50% / 0.7);
+}
+
 .green-dot {
     flex: none;
     width: 0.9rem;

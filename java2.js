@@ -3,7 +3,7 @@ let isPlaying = false;          // la música está sonando
 let musicStarted = false;       // ya pasó el segundo 5 del video
 let musicUnlocked = false;      // el audio quedó habilitado con el toque (iOS)
 let currentSlide = 0;
-const totalSlides = 6;
+const totalSlides = 4;
 let carouselTimer = null;
 
 // Segundo del video en el que arranca la música
